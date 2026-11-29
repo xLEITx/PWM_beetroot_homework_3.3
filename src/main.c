@@ -11,6 +11,7 @@
 
 #define ADC_UNIT ADC_UNIT_1
 #define ADC_CHANNEL ADC_CHANNEL_3
+static const char *TAG = "ADC";
 
 
 
@@ -31,6 +32,10 @@ void app_main() {
 
     while (1)
     {
+        int raw = 0;
+        adc_oneshot_read(adc1_handle, ADC_CHANNEL, &raw);
+        ESP_LOGI(TAG, "ADC raw: %d", raw);
+        vTaskDelay(200);
         
     }
     
