@@ -3,11 +3,14 @@
 #include "freertos/task.h"
 #include "esp_adc/adc_oneshot.h"
 #include "driver/ledc.h"
+#include "driver/gpio.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 
 #define MOTOR_CNTRL_PIN 18
 #define LED_PIN 7
 #define PTN_PIN 4
+#define BUTTON_PIN 21
 
 #define LED_FREQUENCY 1000
 #define LED_RESOLUTION 10
@@ -18,6 +21,18 @@
 #define ADC_CHANNEL ADC_CHANNEL_3
 static const char *TAG = "ADC";
 
+volatile bool is_button_pressed = false;
+volatile uint64_t last_button_press = 0;
+#define DEBOUNCE_MICRO 200000
+
+static void IRAM_ATTR button_isr(void *arg){
+    uint64_t now = esp_timer_get_time();
+    if (now - last_button_press > DEBOUNCE_MICRO)
+    {
+        is_button_pressed = true;
+        last_button_press = now;
+    }
+}
 
 
 
@@ -51,6 +66,19 @@ void app_main() {
         .hpoint = 0
     };
     ESP_ERROR_CHECK(ledc_channel_config(&led_channel_cfg));
+
+    gpio_config_t button_cfg = {
+        .pin_bit_mask = (1ULL << BUTTON_PIN),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .intr_type = GPIO_INTR_NEGEDGE
+    };
+    gpio_config(&button_cfg);
+    gpio_install_isr_service(0);
+    gpio_isr_handler_add(BUTTON_PIN, button_isr, NULL);
+
+
 
 
 
