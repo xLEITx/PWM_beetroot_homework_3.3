@@ -28,6 +28,15 @@ void app_main() {
     };
     adc_oneshot_config_channel(adc1_handle, ADC_CHANNEL, &chan_conf);
 
+    gpio_config_t gpio_cfg = {
+        .mode = GPIO_MODE_OUTPUT,
+        .pin_bit_mask = (1ULL << MOTOR_CNTRL_PIN)|(1ULL<<LED_PIN),
+        .pull_down_en = GPIO_PULLDOWN_DISABLE,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .intr_type = GPIO_INTR_DISABLE
+    };
+    gpio_config(&gpio_cfg);
+
     
 
     while (1)
@@ -35,7 +44,13 @@ void app_main() {
         int raw = 0;
         adc_oneshot_read(adc1_handle, ADC_CHANNEL, &raw);
         ESP_LOGI(TAG, "ADC raw: %d", raw);
+
+        gpio_set_level(MOTOR_CNTRL_PIN, 1);
+        gpio_set_level(LED_PIN, 1);
+
         vTaskDelay(200);
+
+
         
     }
     
