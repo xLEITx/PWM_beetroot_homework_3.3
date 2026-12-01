@@ -17,6 +17,11 @@
 #define LED_TIMER 0
 #define LED_CHANNEL 0
 
+#define MOTOR_FREQUENCY 20000
+#define MOTOR_RESOLUTION 10
+#define MOTOR_TIMER 1
+#define MOTOR_CHANNEL 1
+
 #define ADC_UNIT ADC_UNIT_1
 #define ADC_CHANNEL ADC_CHANNEL_3
 static const char *TAG = "ADC";
@@ -64,6 +69,15 @@ void app_main() {
     };
     ESP_ERROR_CHECK(ledc_timer_config(&led_timer_cfg));
 
+    ledc_timer_config_t motor_timer_cfg = {
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .duty_resolution = MOTOR_RESOLUTION,
+        .timer_num = MOTOR_TIMER,
+        .freq_hz = MOTOR_FREQUENCY,
+        .clk_cfg = LEDC_AUTO_CLK
+    };
+    ESP_ERROR_CHECK(ledc_timer_config(&motor_timer_cfg));
+
     ledc_channel_config_t led_channel_cfg = {
         .gpio_num = LED_PIN,
         .speed_mode = LEDC_LOW_SPEED_MODE,
@@ -73,6 +87,16 @@ void app_main() {
         .hpoint = 0
     };
     ESP_ERROR_CHECK(ledc_channel_config(&led_channel_cfg));
+
+    ledc_channel_config_t motor_channel_cfg = {
+        .gpio_num = MOTOR_CNTRL_PIN,
+        .speed_mode = LEDC_LOW_SPEED_MODE,
+        .channel = MOTOR_CHANNEL,
+        .timer_sel = MOTOR_TIMER,
+        .duty = 1023,
+        .hpoint = 0
+    };
+    ESP_ERROR_CHECK(ledc_channel_config(&motor_channel_cfg));
 
     gpio_config_t button_cfg = {
         .pin_bit_mask = (1ULL << BUTTON_PIN),
