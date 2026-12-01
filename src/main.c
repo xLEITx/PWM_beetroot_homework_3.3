@@ -25,6 +25,13 @@ volatile bool is_button_pressed = false;
 volatile uint64_t last_button_press = 0;
 #define DEBOUNCE_MICRO 200000
 
+enum  CONTROL_MODE{
+    LED_CONTROL,
+    MOTOR_CONTROL
+};
+
+uint8_t current_mode = LED_CONTROL; 
+
 static void IRAM_ATTR button_isr(void *arg){
     uint64_t now = esp_timer_get_time();
     if (now - last_button_press > DEBOUNCE_MICRO)
@@ -79,22 +86,30 @@ void app_main() {
     gpio_isr_handler_add(BUTTON_PIN, button_isr, NULL);
 
 
-
-
-
-    
-
     while (1)
     {
         int raw = 0;
         adc_oneshot_read(adc1_handle, ADC_CHANNEL, &raw);
         ESP_LOGI(TAG, "ADC raw: %d", raw);
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL, 1023);
-        ledc_update_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL);
-        vTaskDelay(200);
-        ledc_set_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL, 0);
-        ledc_update_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL);
-        vTaskDelay(200);
+
+        if (is_button_pressed)
+        {
+            if (current_mode == LED_CONTROL)
+            {
+                current_mode = MOTOR_CONTROL;
+            }else {
+                current_mode = LED_CONTROL;
+            }
+            is_button_pressed = false;
+        }
+
+        if (current_mode == LED_CONTROL)
+        {
+            ledc_set_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL, (raw >> 2));
+            ledc_update_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL);
+        }
+        
+        vTaskDelay(pdMS_TO_TICKS(20));
         
     }
     
