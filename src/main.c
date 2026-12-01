@@ -17,7 +17,7 @@
 #define LED_TIMER 0
 #define LED_CHANNEL 0
 
-#define MOTOR_FREQUENCY 20000
+#define MOTOR_FREQUENCY 4000
 #define MOTOR_RESOLUTION 10
 #define MOTOR_TIMER 1
 #define MOTOR_CHANNEL 1
@@ -35,7 +35,7 @@ enum  CONTROL_MODE{
     MOTOR_CONTROL
 };
 
-uint8_t current_mode = LED_CONTROL; 
+enum CONTROL_MODE current_mode = LED_CONTROL; 
 
 static void IRAM_ATTR button_isr(void *arg){
     uint64_t now = esp_timer_get_time();
@@ -46,6 +46,13 @@ static void IRAM_ATTR button_isr(void *arg){
     }
 }
 
+static int32_t map(int32_t x, int32_t in_min, int32_t in_max, int32_t out_min, int32_t out_max)
+{
+    if (in_max == in_min) {
+        return out_min;
+    }
+    return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
+}
 
 
 void app_main() {
@@ -131,7 +138,12 @@ void app_main() {
         {
             ledc_set_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL, (raw >> 2));
             ledc_update_duty(LEDC_LOW_SPEED_MODE, LED_CHANNEL);
+        }else if (current_mode == MOTOR_CONTROL)
+        {
+            ledc_set_duty(LEDC_LOW_SPEED_MODE, MOTOR_CHANNEL, map(raw, 0, 4095, 512, 1023));
+            ledc_update_duty(LEDC_LOW_SPEED_MODE, MOTOR_CHANNEL);
         }
+        
         
         vTaskDelay(pdMS_TO_TICKS(20));
         
